@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0a0005">
+    <title>For You ❤️</title>
+    <link rel="stylesheet" href="style.css?v=5">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Pacifico&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+
+<body>
+    <!-- Background Audio: Lana Del Rey - Young and Beautiful -->
+    <audio id="bgm" loop preload="auto">
+        <source
+            src="https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d7/0b/8a/d70b8adf-8a27-aafa-76a4-f59200be9ab0/mzaf_6008955516336655319.plus.aac.p.m4a"
+            type="audio/mp4">
+    </audio>
+
+    <!-- Click Sound Effect (iPhone Notification - generated via Web Audio API) -->
+    <audio id="clickSound" preload="auto"></audio>
+
+    <!-- Book Open Sound Effect -->
+    <audio id="bookSound" preload="auto">
+        <source src="https://www.myinstants.com/media/sounds/page-flip-01a.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- Fireworks / Tada Sound Effect -->
+    <audio id="fireworksSound" preload="auto">
+        <source src="https://www.myinstants.com/media/sounds/tada.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- Beautiful Scenery Video Background -->
+    <div class="video-bg-wrapper">
+        <video class="video-bg" autoplay muted loop playsinline preload="metadata"
+            poster="https://images.unsplash.com/photo-1472214103451-9374bd1c798e?q=80&w=1200&auto=format&fit=crop">
+            <source src="https://cdn.pixabay.com/video/2024/06/12/216414_large.mp4" type="video/mp4">
+        </video>
+        <div class="video-overlay"></div>
+    </div>
+    <div class="hearts-container" id="heartsContainer"></div>
+
+    <!-- 3D Book Overlay -->
+    <div class="book-overlay" id="bookOverlay" onclick="closeBook()">
+        <div class="book-wrapper">
+            <div class="book-model" id="bookModel" onclick="event.stopPropagation(); toggleBook();">
+                <div class="book-page book-cover">
+                    <div class="cover-front">
+                        <div class="ribbon-vertical"></div>
+                        <div class="ribbon-horizontal"></div>
+                        <div class="ribbon-bow">🎀</div>
+                        <div class="cover-text-wrapper">
+                            <h2>Memories</h2>
+                            <p>(Klik untuk buka)</p>
+                        </div>
+                    </div>
+                    <div class="cover-back">
+                        <div class="lyrics-container">
+                            <div class="lyrics-text" id="bookMessage"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="book-page book-content">
+                    <div class="book-content-photo" id="bookContentPhoto"></div>
+                    <button class="btn primary-btn claim-btn" id="claimBtn"
+                        onclick="event.stopPropagation(); claimGift()">Ambil Hadiah 🎁</button>
+                </div>
+            </div>
+        </div>
+        <p class="book-close-hint">(Klik di luar buku untuk kembali)</p>
+    </div>
+
+    <!-- Claim Form Overlay -->
+    <div class="receipt-overlay" id="claimFormOverlay">
+        <div class="receipt-card claim-form-card">
+            <div class="receipt-header">
+                <h3 class="claim-form-title">Ambil Hadiahmu! 🎁</h3>
+                <p>Isi data untuk pencairan dana</p>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Metode Pencairan:</label>
+                <select id="bankProvider" class="form-input">
+                    <option value="dana">DANA</option>
+                    <option value="shopeepay">ShopeePay</option>
+                    <option value="gopay">GoPay</option>
+                    <option value="bca">BCA</option>
+                    <option value="bri">BRI</option>
+                    <option value="lainnya">Bank Lainnya</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">No. Rekening / HP:</label>
+                <input type="tel" id="bankAccount" placeholder="Contoh: 08123456789" class="form-input"
+                    inputmode="numeric" pattern="[0-9]*">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Atas Nama:</label>
+                <input type="text" id="bankName" placeholder="Contoh: Nama Kamu" class="form-input"
+                    autocomplete="name">
+            </div>
+            <div class="form-btn-group">
+                <button class="btn cancel-btn" onclick="closeClaimForm()">Batal</button>
+                <button class="btn primary-btn submit-btn" onclick="processClaim()">Cairkan Sekarang</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dynamic Bank Transfer Receipt Overlay -->
+    <div class="receipt-overlay" id="receiptOverlay" onclick="closeReceipt()">
+        <div class="receipt-card" id="receiptCard" onclick="event.stopPropagation()">
+            <div class="receipt-header">
+                <h3 id="receiptTitle"><i>BCA</i></h3>
+                <p id="receiptSubtitle">BUKTI TRANSFER BERHASIL</p>
+            </div>
+            <div class="receipt-body">
+                <p><strong>Tanggal:</strong> <span id="receiptDate"></span></p>
+                <p><strong>Penerima:</strong> <span id="receiptTargetName">Orang Cantik</span></p>
+                <p><strong>Ke Rekening:</strong> <span id="receiptTargetAcc">14045</span></p>
+                <p><strong>Nominal:</strong> <span id="receiptAmount">Rp 0</span></p>
+                <p><strong>Keterangan:</strong> <span>Buat jajan & skincare 🥰</span></p>
+                <p><strong>Status:</strong> <span class="status-success">BERHASIL</span></p>
+            </div>
+            <button class="btn primary-btn receipt-close-btn" id="receiptCloseBtn"
+                onclick="closeReceipt()">Selesai</button>
+        </div>
+    </div>
+
+    <!-- Room Slider Container -->
+    <div class="room-slider" id="roomSlider">
+
+        <!-- Screen -1: Setup -->
+        <div class="screen active" id="screen-setup">
+            <div class="glass-card">
+                <h1>Siapkan Kejutanmu!</h1>
+                <p>Upload 3 foto terbaik kamu cantik, soalnya ada kejutan nih buatmu.</p>
+
+                <div class="upload-container">
+                    <label class="upload-box" id="uploadBox1">
+                        <i class="fa-solid fa-image"></i>
+                        <span>Foto 1</span>
+                        <input type="file" id="file1" accept="image/*" class="hidden-input"
+                            onchange="handleUpload(this, 1)">
+                    </label>
+                    <label class="upload-box" id="uploadBox2">
+                        <i class="fa-solid fa-image"></i>
+                        <span>Foto 2</span>
+                        <input type="file" id="file2" accept="image/*" class="hidden-input"
+                            onchange="handleUpload(this, 2)">
+                    </label>
+                    <label class="upload-box" id="uploadBox3">
+                        <i class="fa-solid fa-image"></i>
+                        <span>Foto 3</span>
+                        <input type="file" id="file3" accept="image/*" class="hidden-input"
+                            onchange="handleUpload(this, 3)">
+                    </label>
+                </div>
+
+                <button class="btn primary-btn hidden" id="finishUploadBtn" onclick="finishSetup()">Selesai & Buka
+                    Kejutan!</button>
+            </div>
+        </div>
+
+        <!-- Screen 0: Entry -->
+        <div class="screen" id="screen-0">
+            <div class="glass-card entry-card">
+                <i class="fa-solid fa-envelope-open-heart pulse-icon"></i>
+                <h1>Ada pesan buat kamu</h1>
+                <p>Pastikan volume suara nyala ya cantik!</p>
+                <button class="btn primary-btn" onclick="startExperience()">Buka Pesan</button>
+            </div>
+        </div>
+
+        <!-- Screen 1: Intro -->
+        <div class="screen" id="screen-1">
+            <div class="glass-card">
+                <h1 class="typing-text" id="introText"></h1>
+                <button class="btn secondary-btn hidden" id="nextBtn1" onclick="nextScreen(2)">Lanjut <i
+                        class="fa-solid fa-arrow-right"></i></button>
+            </div>
+        </div>
+
+        <!-- Screen 2: The Question -->
+        <div class="screen" id="screen-2">
+            <div class="glass-card">
+                <img src="assets/images/bear-ask.gif" alt="Cute Bear" class="cute-gif" id="bearAsk"
+                    onerror="this.onerror=null; this.src='https://media.tenor.com/V-P5E-VpWbwAAAAi/bubu-bubu-dudu.gif'">
+                <h1>Maukah jadi pacarku??</h1>
+                <div class="btn-group">
+                    <button class="btn yes-btn" onclick="sayYes()">IYA!</button>
+                    <button class="btn no-btn" id="noBtn" onmouseover="moveNoBtn()">TIDAK</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Screen 3: Slider -->
+        <div class="screen" id="screen-3">
+            <div class="glass-card">
+                <h1>Seberapa sayang sama aku?</h1>
+                <div class="slider-container">
+                    <input type="range" min="0" max="100" value="0" class="love-slider" id="loveSlider"
+                        oninput="updateSlider()">
+                    <div class="slider-value"><span id="sliderValue">0</span>%</div>
+                </div>
+                <p id="sliderWarning" class="slider-warning">eitss gaboleh kurang harus 100%</p>
+                <button class="btn primary-btn hidden" id="nextBtn3" onclick="nextScreen(4)">Lanjut <i
+                        class="fa-solid fa-heart"></i></button>
+            </div>
+        </div>
+
+        <!-- Screen 4: Gallery & Final -->
+        <div class="screen" id="screen-4">
+            <div class="glass-card gallery-card">
+                <h1 class="glow-text gallery-title">Aku Selalu Ingin Menjadi Rumah Tempatmu Pulang</h1>
+
+                <div class="click-hint-container">
+                    <div class="cute-character">🐻</div>
+                    <div class="speech-bubble">Pilih salah satu & klik fotonya ya dan ada hadiah haha! 👇</div>
+                </div>
+
+                <div class="photo-gallery">
+                    <!-- Ganti foto-foto ini di folder assets/images/ -->
+                    <div class="polaroid frame-1" onclick="openBookGallery(this, 1)">
+                        <div class="photo-placeholder" id="polaroidImg1"
+                            style="background-image: url('assets/images/photo1.jpg');"></div>
+                        <div class="caption">Momen Pertama</div>
+                    </div>
+                    <div class="polaroid frame-2" onclick="openBookGallery(this, 2)">
+                        <div class="photo-placeholder" id="polaroidImg2"
+                            style="background-image: url('assets/images/photo2.jpg');"></div>
+                        <div class="caption">Cute Random Pics</div>
+                    </div>
+                    <div class="polaroid frame-3" onclick="openBookGallery(this, 3)">
+                        <div class="photo-placeholder" id="polaroidImg3"
+                            style="background-image: url('assets/images/photo3.jpg');"></div>
+                        <div class="caption">Forever Us</div>
+                    </div>
+                </div>
+
+                <div class="message-box">
+                    <p>"Terima kasih untuk sosok wanita yang tak lelah memberi dukungan dan kasih sayang. Kamu
+                        berharga lebih dari apa pun! ❤️"</p>
+                </div>
+            </div>
+        </div>
+    </div> <!-- End of Room Slider -->
+
+    <!-- Animated Developer Badge -->
+    <a href="https://instagram.com/tomsync_" target="_blank" class="dev-badge animated-badge" id="devBadge">
+        <span class="badge-shimmer"></span>
+        <span class="badge-glow-ring"></span>
+        <i class="fa-brands fa-instagram badge-icon-spin"></i>
+        <span class="badge-text">Follow Aku</span>
+        <span class="badge-sparkle s1">✦</span>
+        <span class="badge-sparkle s2">✧</span>
+        <span class="badge-sparkle s3">✦</span>
+    </a>
+
+    <script src="script.js?v=5"></script>
+</body>
+
+</html>
